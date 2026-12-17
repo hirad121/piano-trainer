@@ -116,10 +116,10 @@ the library.
 
 ### Songs
 
-Six bundled songs, beginner to advanced. The default first song, "Runaway," is the
+Eight bundled songs, beginner to advanced. The default first song, "Runaway," is the
 solo-piano intro to Kanye West's song of the same name, up to where the beat comes
 in (transcribed from a real MIDI source - see `src/songs/runawayIntro.ts`). The
-rest: Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, a two-hand waltz, a fast
+rest: Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, the Beethoven 5th motif, a two-hand waltz, Für Elise, a fast
 étude - unlocked in order. **Load MIDI** lets you load your own `.mid`/`.midi`
 file - it plays immediately but doesn't join
 the unlock progression.
@@ -156,7 +156,7 @@ and never leaves your machine.
 npm test
 ```
 
-129 tests across 11 files (Vitest, `"node"` environment - no DOM/canvas/audio
+144 tests across 11 files (Vitest, `"node"` environment - no DOM/canvas/audio
 polyfills needed, since the tested modules don't touch any of those directly).
 Non-trivial logic (clock/finish handling, hold-duration grading, miss/wrong
 detection, unlock progression) was mutation-tested by hand during development:
