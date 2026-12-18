@@ -11,8 +11,8 @@ const steps: MelodyStep[] = [
   [E4, 4], // way
   [F4, 1], [F4, 1], [F4, 1], [F4, 1], // Oh what fun it
   [F4, 1], [E4, 1], [E4, 1], [E4, 0.5], [E4, 0.5], // is to ride in a
-  [E4, 1], [D4, 1], [D4, 1], [E4, 1], // one-horse o-pen
-  [D4, 2], [G4, 2], // sleigh, hey!
+  [G4, 1], [G4, 1], [F4, 1], [D4, 1], // one-horse o-pen
+  [C4, 4], // sleigh
 ]
 
 export const jingleBells = melody('Jingle Bells', steps, 0.5)
