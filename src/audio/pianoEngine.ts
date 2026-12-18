@@ -23,15 +23,27 @@ export class PianoEngine {
     this.sampler.toDestination()
   }
 
-  /** Must be called after a user gesture (browser audio-unlock rule) and once before playback. */
+  /**
+   * Resume the AudioContext. Browsers only allow that inside a user-activation event (key press,
+   * tap, click), so main.ts calls this on each such event until it's running; repeating it is
+   * harmless. The samples themselves start loading when the sampler is constructed.
+   */
+  unlock(): Promise<void> {
+    return Tone.getContext().state === 'running' ? Promise.resolve() : Tone.start()
+  }
+
+  /** Resolves once the context is running and every sample is loaded. Retryable after a failure. */
   async init(): Promise<void> {
     if (this.ready) return
     if (!this.loadPromise) {
       this.loadPromise = (async () => {
-        await Tone.start()
+        await this.unlock()
         await Tone.loaded()
         this.ready = true
-      })()
+      })().catch((err) => {
+        this.loadPromise = null // a failed load must not be cached, or Start Audio could never retry
+        throw err
+      })
     }
     return this.loadPromise
   }

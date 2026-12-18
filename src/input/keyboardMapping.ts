@@ -37,6 +37,16 @@ export const OCTAVE_UP_KEYS = ['KeyX', 'ArrowRight']
 export const MIN_OCTAVE_SHIFT = -3
 export const MAX_OCTAVE_SHIFT = 3
 
+/**
+ * The octave shift whose reachable window is centered closest on a song's pitch range -
+ * used on phones (narrow display, see fallingNotes.ts) where only ~22 semitones fit on screen.
+ */
+export function octaveShiftForRange(minMidi: number, maxMidi: number): number {
+  const windowCenterAtZero = BASE_MIDI + (MIN_OFFSET + MAX_OFFSET) / 2
+  const shift = Math.round(((minMidi + maxMidi) / 2 - windowCenterAtZero) / 12) || 0 // `|| 0`: Math.round can give -0
+  return Math.max(MIN_OCTAVE_SHIFT, Math.min(MAX_OCTAVE_SHIFT, shift))
+}
+
 export function codeToMidi(code: string, octaveShift: number): number | null {
   const offset = SEMITONE_OFFSETS[code]
   if (offset === undefined) return null

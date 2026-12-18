@@ -80,6 +80,9 @@ export class PracticeEngine {
 
   private pendingNotes: NoteEvent[] = [] // not-yet-triggered notes, time-sorted
   private waitGroup: NoteEvent[] = [] // notes practice-wait mode is currently blocked on
+  // True once practice-wait has matched at least one note since the last load/reset. Not derived
+  // from currentTime(): wait mode parks the clock at the first note (e.g. 0.75s) before any key.
+  private matchedAny = false
   // Required midis that were already held when waitGroup was established - carried
   // over from the previous note/chord rather than freshly struck for this one. Must
   // be released before they can count toward matching (see tickWaitMode).
@@ -254,6 +257,11 @@ export class PracticeEngine {
     this.score.currentStreak = 0
   }
 
+  /** True once practice-wait has matched a note since the last load/reset (drives the Play -> Reset label). */
+  hasMatchedNote(): boolean {
+    return this.matchedAny
+  }
+
   /** True once the clock has reached the end of the song (see tick()). */
   isFinished(): boolean {
     return this.finished
@@ -267,6 +275,7 @@ export class PracticeEngine {
 
   private resetScheduling(): void {
     this.waitGroup = []
+    this.matchedAny = false
     this.blockedUntilRelease.clear()
     this.dueNotes.clear()
     this.activeMatches.clear()
@@ -400,6 +409,7 @@ export class PracticeEngine {
     const matchedTime = this.waitGroup[0].time
     this.pendingNotes = this.pendingNotes.filter((n) => n.time !== matchedTime)
     this.waitGroup = []
+    this.matchedAny = true
     this.playing = true
     this.startTimestamp = now
   }

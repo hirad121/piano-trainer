@@ -233,3 +233,54 @@ describe('PracticeEngine practice-wait mode: repeated-note re-attack', () => {
     expect(engine.isPlaying()).toBe(true)
   })
 })
+
+describe('PracticeEngine.hasMatchedNote (drives the Play -> Reset label)', () => {
+  beforeEach(() => {
+    vi.spyOn(performance, 'now').mockImplementation(() => 1000)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('is false on load and while parked waiting at the first note, even when that note is not at t=0', () => {
+    const late: Song = {
+      name: 'first note late',
+      notes: [{ midi: 60, time: 0.75, duration: 0.5, velocity: 0.8, hand: 'right' }],
+      durationSeconds: 2,
+    }
+    const piano = makeFakePiano()
+    const engine = new PracticeEngine(piano as unknown as PianoEngine, makeFakeRenderer() as unknown as FallingNotesRenderer)
+    engine.loadSong(late)
+    engine.setMode('practice-wait')
+    expect(engine.hasMatchedNote()).toBe(false)
+
+    engine.tick(new Set()) // wait mode parks the clock at the first note...
+    expect(engine.currentTime()).toBe(0.75)
+    expect(engine.hasMatchedNote()).toBe(false) // ...but nothing has been played
+  })
+
+  it('becomes true once a note is matched and false again after reset()', () => {
+    const { engine } = makeEngine()
+    engine.tick(new Set()) // the wait group forms
+    engine.tick(new Set([60])) // a fresh press (a key already held at group formation is blocked)
+    expect(engine.hasMatchedNote()).toBe(true)
+
+    engine.reset()
+    expect(engine.hasMatchedNote()).toBe(false)
+  })
+
+  it('is false on a brand-new engine before any song is loaded', () => {
+    const engine = new PracticeEngine(
+      makeFakePiano() as unknown as PianoEngine,
+      makeFakeRenderer() as unknown as FallingNotesRenderer,
+    )
+    expect(engine.hasMatchedNote()).toBe(false)
+  })
+
+  it('stays false while the wrong key is held', () => {
+    const { engine } = makeEngine()
+    engine.tick(new Set([62]))
+    expect(engine.hasMatchedNote()).toBe(false)
+  })
+})

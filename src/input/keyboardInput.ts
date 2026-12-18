@@ -32,6 +32,12 @@ export class KeyboardInput {
     return this.octaveShift
   }
 
+  /** Jump straight to an octave shift (clamped) - used to frame a newly loaded song on narrow screens. */
+  setOctaveShift(shift: number): void {
+    this.octaveShift = Math.max(MIN_OCTAVE_SHIFT, Math.min(MAX_OCTAVE_SHIFT, shift))
+    this.handlers.onOctaveChange?.(this.octaveShift)
+  }
+
   /** Same effect as pressing Z - exposed for on-screen octave-shift controls. */
   shiftOctaveDown(): void {
     this.octaveShift = Math.max(MIN_OCTAVE_SHIFT, this.octaveShift - 1)

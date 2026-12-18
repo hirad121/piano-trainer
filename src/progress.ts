@@ -50,10 +50,22 @@ export function recordAttempt(
   return updated
 }
 
-/** Index 0 is always unlocked; index N>0 unlocks once entry N-1 was cleared at >=90%. */
+/**
+ * Index 0 is always unlocked, as is any `alwaysUnlocked` entry. Otherwise entry N unlocks once
+ * the nearest earlier gated entry was cleared at >=90% (always-unlocked ones don't count).
+ */
 export function isSongUnlocked(index: number, entries: readonly SongEntry[], store: ProgressStore): boolean {
-  if (index <= 0) return true
-  const previous = entries[index - 1]
-  if (!previous) return false
-  return (store[previous.id]?.bestPct ?? 0) >= UNLOCK_THRESHOLD_PCT
+  if (index <= 0 || entries[index]?.alwaysUnlocked) return true
+  let previous = index - 1
+  while (previous >= 0 && entries[previous]?.alwaysUnlocked) previous--
+  if (previous < 0) return true
+  const gate = entries[previous]
+  if (!gate) return false
+  return (store[gate.id]?.bestPct ?? 0) >= UNLOCK_THRESHOLD_PCT
+}
+
+/** True if clearing entry `index` can unlock something: it is gated and a gated entry follows. */
+export function unlocksNextSong(index: number, entries: readonly SongEntry[]): boolean {
+  if (!entries[index] || entries[index].alwaysUnlocked) return false
+  return entries.slice(index + 1).some((entry) => !entry.alwaysUnlocked)
 }
