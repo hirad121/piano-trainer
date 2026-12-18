@@ -3,8 +3,11 @@ import { demoSong } from './demoSong'
 import { fastEtude } from './fastEtude'
 import { furElise } from './furElise'
 import { happyBirthday } from './happyBirthday'
+import { jingleBells } from './jingleBells'
 import { maryHadALittleLamb } from './maryHadALittleLamb'
 import { odeToJoy } from './odeToJoy'
+import { odeToJoyFull } from './odeToJoyFull'
+import { rowYourBoat } from './rowYourBoat'
 import { runawayIntro } from './runawayIntro'
 import { symphonyFiveMotif } from './symphonyFiveMotif'
 import { tavallodetMobarak } from './tavallodetMobarak'
@@ -37,5 +40,8 @@ export const songLibrary: SongEntry[] = [
   { id: 'fur-elise', title: 'Fur Elise', difficulty: 'intermediate', song: furElise, alwaysUnlocked: true },
   { id: 'fast-etude', title: 'Fast Etude', difficulty: 'advanced', song: fastEtude },
   { id: 'happy-birthday', title: 'Happy Birthday', difficulty: 'beginner', song: happyBirthday, alwaysUnlocked: true },
+  { id: 'jingle-bells', title: 'Jingle Bells', difficulty: 'beginner', song: jingleBells, alwaysUnlocked: true },
+  { id: 'ode-to-joy-full', title: 'Ode to Joy - Full Theme', difficulty: 'beginner', song: odeToJoyFull, alwaysUnlocked: true },
+  { id: 'row-your-boat', title: 'Row, Row, Row Your Boat', difficulty: 'beginner', song: rowYourBoat, alwaysUnlocked: true },
   { id: 'tavallodet-mobarak', title: 'Tavallodet Mobarak', difficulty: 'intermediate', song: tavallodetMobarak, alwaysUnlocked: true },
 ]

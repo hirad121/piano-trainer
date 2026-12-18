@@ -118,11 +118,11 @@ the library.
 
 ### Songs
 
-Ten bundled songs, beginner to advanced. The default first song, "Runaway," is the
+Thirteen bundled songs, beginner to advanced. The default first song, "Runaway," is the
 solo-piano intro to Kanye West's song of the same name, up to where the beat comes
 in (transcribed from a real MIDI source - see `src/songs/runawayIntro.ts`). The
 rest: Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, a two-hand waltz, a fast
-étude - unlocked in order. Four more are open from the start: "Happy Birthday", "Tavallodet Mobarak" (the
+étude - unlocked in order. Seven more are open from the start: "Happy Birthday", "Jingle Bells", "Ode to Joy - Full Theme", "Row, Row, Row Your Boat", "Tavallodet Mobarak" (the
 Persian birthday song by Anoushiravan Rohani, its low section), and two Beethoven
 pieces, the Symphony No. 5 opening and "Für Elise".
 
@@ -158,7 +158,7 @@ and never leaves your machine.
 npm test
 ```
 
-199 tests across 13 files (Vitest, `"node"` environment - no DOM/canvas/audio
+216 tests across 14 files (Vitest, `"node"` environment - no DOM/canvas/audio
 polyfills needed, since the tested modules don't touch any of those directly).
 Non-trivial logic (clock/finish handling, hold-duration grading, miss/wrong
 detection, unlock progression) was mutation-tested by hand during development:
