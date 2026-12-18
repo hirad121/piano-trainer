@@ -121,9 +121,10 @@ the library.
 Ten bundled songs, beginner to advanced. The default first song, "Runaway," is the
 solo-piano intro to Kanye West's song of the same name, up to where the beat comes
 in (transcribed from a real MIDI source - see `src/songs/runawayIntro.ts`). The
-rest: Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, the Beethoven 5th motif, a two-hand waltz, Für Elise, a fast
-étude - unlocked in order. Two more, "Happy Birthday" and "Tavallodet Mobarak" (the
-Persian birthday song by Anoushiravan Rohani, its low section), are open from the start.
+rest: Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, a two-hand waltz, a fast
+étude - unlocked in order. Four more are open from the start: "Happy Birthday", "Tavallodet Mobarak" (the
+Persian birthday song by Anoushiravan Rohani, its low section), and two Beethoven
+pieces, the Symphony No. 5 motif and "Für Elise".
 
 ## What this does and doesn't teach
 
