@@ -32,7 +32,7 @@ export const songLibrary: SongEntry[] = [
   { id: 'twinkle-twinkle', title: 'Twinkle Twinkle Little Star', difficulty: 'beginner', song: demoSong },
   { id: 'mary-had-a-little-lamb', title: 'Mary Had a Little Lamb', difficulty: 'beginner', song: maryHadALittleLamb },
   { id: 'ode-to-joy', title: 'Ode to Joy', difficulty: 'beginner', song: odeToJoy },
-  { id: 'beethoven-symphony-5', title: 'Symphony No. 5 Motif', difficulty: 'beginner', song: symphonyFiveMotif, alwaysUnlocked: true },
+  { id: 'beethoven-symphony-5', title: 'Symphony No. 5 - Opening', difficulty: 'beginner', song: symphonyFiveMotif, alwaysUnlocked: true },
   { id: 'two-hand-waltz', title: 'Two-Hand Waltz', difficulty: 'intermediate', song: twoHandWaltz },
   { id: 'fur-elise', title: 'Fur Elise', difficulty: 'intermediate', song: furElise, alwaysUnlocked: true },
   { id: 'fast-etude', title: 'Fast Etude', difficulty: 'advanced', song: fastEtude },

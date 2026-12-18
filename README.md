@@ -124,7 +124,7 @@ in (transcribed from a real MIDI source - see `src/songs/runawayIntro.ts`). The
 rest: Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, a two-hand waltz, a fast
 étude - unlocked in order. Four more are open from the start: "Happy Birthday", "Tavallodet Mobarak" (the
 Persian birthday song by Anoushiravan Rohani, its low section), and two Beethoven
-pieces, the Symphony No. 5 motif and "Für Elise".
+pieces, the Symphony No. 5 opening and "Für Elise".
 
 ## What this does and doesn't teach
 
