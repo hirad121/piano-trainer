@@ -23,20 +23,20 @@ at a time. See `git log` for the actual build order.
 
 ## Try it
 
-**[piano.hirad.dev](https://piano.hirad.dev)** - works in any modern desktop
-browser, nothing to install. Click **Start Audio** first; browsers block sound
-playback until you interact with the page.
+**[piano.hirad.dev](https://piano.hirad.dev)** - works in any modern
+browser, nothing to install. Sound starts on your first key press or tap (browsers
+block audio until you interact); the **Start Audio** button is a manual fallback.
 
 ## Architecture
 
 ```
 src/
-  midi/       .mid parsing (@tonejs/midi) -> internal Song/NoteEvent model,
-              with a pitch-based left/right-hand heuristic
+  midi/       internal Song/NoteEvent types
   audio/      PianoEngine - Tone.Sampler wrapping Salamander grand piano samples
   input/      KeyboardInput + keyboardMapping - QWERTY code -> MIDI note,
               octave shifting
-  practice/   FallingNotesRenderer (canvas) + PracticeEngine (transport clock,
+  practice/   FallingNotesRenderer (canvas) + keyLayout (real-piano key geometry,
+              pure) + PracticeEngine (transport clock,
               the three playback modes, matching/grading logic)
   songs/      the bundled song library (hand-authored NoteEvent[] files)
   progress.ts localStorage-backed unlock progression, storage-injectable for
@@ -53,7 +53,7 @@ the same clock). Each module has one job and doesn't reach into another's intern
 ## Requirements
 
 - Node.js 18+
-- A modern desktop browser with Web Audio support (no mobile/touch support yet)
+- A modern browser with Web Audio support. Phones work via touch (best in landscape); a physical keyboard is optional
 
 ## Run it
 
@@ -78,7 +78,9 @@ Deployed as a Cloudflare Worker (static assets, `wrangler.jsonc`) - `npm run dep
 
 ## How to play
 
-Your keyboard's home row is the piano's white keys, the row above is the black
+**Touch / mouse:** tap or click the on-screen keys (several fingers for chords). The ‹ › buttons change octave. On a narrow phone screen the keyboard shows fewer keys so they're big enough to tap, hides the QWERTY letters, and a newly loaded song is framed automatically. Landscape gives more room.
+
+**Computer keyboard:** your keyboard's home row is the piano's white keys, the row above is the black
 keys - GarageBand's "Musical Typing" layout, so your fingers never leave their
 normal touch-typing position:
 
@@ -116,13 +118,12 @@ the library.
 
 ### Songs
 
-Eight bundled songs, beginner to advanced. The default first song, "Runaway," is the
+Ten bundled songs, beginner to advanced. The default first song, "Runaway," is the
 solo-piano intro to Kanye West's song of the same name, up to where the beat comes
 in (transcribed from a real MIDI source - see `src/songs/runawayIntro.ts`). The
 rest: Twinkle Twinkle, Mary Had a Little Lamb, Ode to Joy, the Beethoven 5th motif, a two-hand waltz, Für Elise, a fast
-étude - unlocked in order. **Load MIDI** lets you load your own `.mid`/`.midi`
-file - it plays immediately but doesn't join
-the unlock progression.
+étude - unlocked in order. Two more, "Happy Birthday" and "Tavallodet Mobarak" (the
+Persian birthday song by Anoushiravan Rohani, its low section), are open from the start.
 
 ## What this does and doesn't teach
 
@@ -156,7 +157,7 @@ and never leaves your machine.
 npm test
 ```
 
-144 tests across 11 files (Vitest, `"node"` environment - no DOM/canvas/audio
+199 tests across 13 files (Vitest, `"node"` environment - no DOM/canvas/audio
 polyfills needed, since the tested modules don't touch any of those directly).
 Non-trivial logic (clock/finish handling, hold-duration grading, miss/wrong
 detection, unlock progression) was mutation-tested by hand during development:
@@ -167,18 +168,17 @@ fails, then restoring it - not just checking the suite passes once.
 
 - `npm run typecheck`, `npm run build`, and `npm test` all pass clean as of the
   current commit.
-- What this does **not** claim: end-to-end verification in a real browser
-  (audio playback, canvas rendering, keyboard-event timing) for the most recent
-  rounds of changes - those are covered by the Vitest suite's logic-level tests
-  and by hand-reasoning about the DOM-wiring code in `main.ts`, not by an actual
-  browser session. `FallingNotesRenderer` and `main.ts` have zero automated
-  coverage (see [Gotchas](#gotchas)) - treat any playback-feel or visual issue as
-  plausible until you've tried it yourself.
+- Layout was measured in a real desktop browser at phone and desktop sizes (no
+  sideways scroll, canvas resizes, black/white key widths). What this does **not**
+  claim: a real phone (iOS audio unlock, the zoom lock, fingertip feel) or audio
+  playback/keyboard-event timing for the most recent rounds of changes. Canvas
+  drawing and `main.ts` have no automated coverage (see [Gotchas](#gotchas)) -
+  treat any playback-feel or touch issue as plausible until you've tried it.
 
 ## Gotchas
 
-- **`FallingNotesRenderer` (canvas drawing) and `main.ts` (DOM wiring) have no
-  automated tests.** Both would need jsdom or a real browser to cover
+- **`FallingNotesRenderer`'s canvas drawing and `main.ts` (DOM wiring, incl. pointer/touch handlers) have no
+  automated tests** (its pure helpers - `keyAtPoint`, `keyboardScaleFor`, and all of `keyLayout.ts` - do). Both would need jsdom or a real browser to cover
   meaningfully; changes there are currently verified by code review and manual
   play-testing, not CI.
 - **Hand-split for MIDI import is a heuristic** (lower-average-pitch track = left
@@ -201,9 +201,7 @@ fails, then restoring it - not just checking the suite passes once.
 **Needs a design proposal first:**
 - Onset-timing grading (how close to the beat a note was actually struck), beyond
   the current "did the right key eventually land in time" check.
-- A user-facing "import and save to the library" flow, so Load MIDI songs can join
-  the unlock progression instead of being session-only.
-- Mobile/touch support.
+- Slide-between-keys (glissando) for touch, and native-app polish (haptics, fullscreen/PWA).
 
 ## License
 

@@ -14,12 +14,25 @@
   box-sizing: border-box;
 }
 
+/* A fixed app shell: no pinch zoom, no sideways pan, no scrolling at all. (Vertical pan stays
+   allowed only because it's a no-op here and keeps native widgets like <select> happy.) */
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+}
+
 body {
   margin: 0;
   font-size: 17px;
   background: var(--bg);
   color: var(--text);
   height: 100vh;
+  height: 100dvh; /* dvh excludes mobile browser chrome; 100vh above is the fallback */
+  /* Fixed app shell: the page itself never scrolls. Also stops the invisible (opacity 0)
+     songs/help popovers from creating horizontal scroll when they extend past the edge. */
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
@@ -28,6 +41,10 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
+  /* Clip here, not just on body: mobile browsers ignore body overflow, and anything wider than
+     the screen (the closed popovers sit past the right edge) makes Chrome widen the layout
+     viewport and allow pinch zoom-out. Popovers stay inside the app bounds when open. */
+  overflow: hidden;
 }
 
 .toolbar {
@@ -87,8 +104,18 @@ body {
   border-color: var(--accent);
 }
 
-button, select, input[type="file"] {
+button, select {
   font: inherit;
+}
+
+/* Controls are never text: stops double-tap/long-press (e.g. repeated octave taps) from
+   selecting a glyph with the blue highlight, and drops the mobile tap flash and double-tap zoom. */
+button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 button {
@@ -107,6 +134,19 @@ button.primary {
   font-weight: 600;
 }
 
+/* Transport button (Play / Pause / Reset / Get ready…): the same green as the "Good" badge. */
+button.play-btn {
+  background: #3ddc84;
+  border-color: #3ddc84;
+  color: #0d1117;
+  font-weight: 600;
+}
+
+button.play-btn:hover:not(:disabled) {
+  background: #5ee79a;
+  border-color: #5ee79a;
+}
+
 button:disabled,
 button.disabled-look {
   opacity: 0.4;
@@ -123,22 +163,6 @@ button.disabled-look {
 
 .shake {
   animation: shake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97);
-}
-
-.file-btn {
-  position: relative;
-  background: #2a2e36;
-  border: 1px solid #3a3f4a;
-  border-radius: 6px;
-  padding: 6px 12px;
-  cursor: pointer;
-}
-
-.file-btn input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
 }
 
 .mode-select,
@@ -234,44 +258,89 @@ select {
 .keyboard-viewport {
   position: relative;
   flex: 1;
-  display: flex;
+  min-height: 0;
+  overflow: hidden;
 }
 
+/* Absolute so its backing-store size never feeds back into the flex layout. */
 #falling-notes-canvas {
-  flex: 1;
+  position: absolute;
+  inset: 0;
   width: 100%;
+  height: 100%;
   display: block;
   background: #0d0f13;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
+/* One-time "how to play" hint centered at the top of the notes area; hidden after the first input. */
+.start-hint {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: calc(100% - 24px);
+  padding: 6px 14px;
+  font-size: 15px;
+  text-align: center;
+  color: var(--text);
+  background: rgba(30, 33, 39, 0.85);
+  border: 1px solid #3a3f4a;
+  border-radius: 8px;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.start-hint.hidden {
+  opacity: 0;
+}
+
+/* Octave chevrons: bare glyphs (no box) sitting just above the keyboard, over its far-left
+   and far-right keys. --keyboard-height is the whole keyboard block (set from
+   renderer.keyboardHeight()), so `bottom` puts the button's lower edge at the top of the keys.
+   They sit above the keys, so they never cover a tappable key. */
 .octave-nav {
   position: absolute;
-  bottom: 0;
-  width: 56px;
-  height: var(--keyboard-height, 150px);
+  bottom: calc(var(--keyboard-height, 230px) + 2px);
+  width: 44px;
+  height: 44px;
   padding: 0;
-  font-size: 34px;
+  font-size: 44px;
   line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(42, 46, 54, 0.85);
-  border: 1px solid #3a3f4a;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--text);
+  opacity: 0.75;
   z-index: 2;
 }
 
+.octave-nav:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
 .octave-nav:hover {
-  background: rgba(91, 157, 255, 0.3);
+  color: var(--accent);
+  opacity: 1;
+  background: none;
 }
 
 .octave-nav-left {
-  left: 0;
-  border-radius: 0 8px 8px 0;
+  left: 4px;
 }
 
 .octave-nav-right {
-  right: 0;
-  border-radius: 8px 0 0 8px;
+  right: 4px;
 }
 
 .countdown-overlay {
@@ -344,6 +413,7 @@ select {
   left: 0;
   z-index: 5;
   width: max(280px, 100%);
+  max-width: calc(100vw - 16px);
   margin-top: 6px;
   padding: 6px;
   background: var(--panel);
@@ -437,4 +507,141 @@ select {
 .legend-miss,
 .legend-wrong {
   color: #ff5c5c;
+}
+
+/* Phones. 599px must match NARROW_WIDTH_PX (600) in src/practice/fallingNotes.ts. */
+@media (max-width: 599px) {
+  body {
+    font-size: 16px;
+  }
+
+  .toolbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .toolbar-row {
+    gap: 8px;
+  }
+
+  .toolbar h1 {
+    font-size: 16px;
+    margin-right: 4px;
+  }
+
+  button,
+  select {
+    min-height: 40px;
+  }
+
+  .help-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .toolbar-row-secondary {
+    font-size: 14px;
+  }
+
+  #octave-indicator {
+    display: none;
+  }
+
+  .score-complete-label,
+  .score-badge {
+    font-size: 15px;
+  }
+
+  .octave-nav {
+    width: 40px;
+    height: 40px;
+  }
+
+  .countdown-number {
+    font-size: 120px;
+  }
+}
+
+/* Short screens (phones in landscape, ~330px tall): one compact toolbar row so the notes and
+   keys get the height. The two logical rows dissolve into a single wrapping flex line. */
+@media (max-height: 520px) {
+  .toolbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 4px 10px;
+  }
+
+  .toolbar-row {
+    display: contents;
+  }
+
+  .toolbar h1,
+  .mode-select-label,
+  #octave-indicator {
+    display: none;
+  }
+
+  .toolbar,
+  .toolbar-row-secondary {
+    font-size: 13px;
+  }
+
+  button,
+  select {
+    min-height: 34px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    font-size: 13px;
+  }
+
+  select {
+    max-width: 150px;
+  }
+
+  .speed-control input[type="range"] {
+    width: 90px;
+  }
+
+  .help-btn {
+    width: 34px;
+    height: 34px;
+    order: 10; /* last in the single row, pushed to the right edge by its auto margin */
+  }
+
+  .score-complete-label,
+  .score-badge {
+    font-size: 14px;
+    padding: 1px 8px;
+  }
+
+  #status-text {
+    margin-left: 0;
+  }
+
+  /* Overlay the score badges on the (mostly empty) top of the notes area instead of adding a
+     toolbar row, which would steal the height the notes need while you play. */
+  .score-badges {
+    position: absolute;
+    top: 100%;
+    left: 10px;
+    margin-top: 4px;
+    min-height: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+}
+
+/* On phones the Songs button can sit anywhere in the row, so anchor its popover to the
+   whole toolbar (left-aligned with a margin) instead of the button - it always fits. */
+@media (max-width: 599px), (max-height: 520px) {
+  .popover-anchor {
+    position: static;
+  }
+
+  .songs-panel {
+    left: 10px;
+    width: min(320px, calc(100vw - 20px));
+  }
 }

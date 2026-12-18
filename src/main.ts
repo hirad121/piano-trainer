@@ -1,14 +1,14 @@
 import { PianoEngine } from './audio/pianoEngine'
 import { KeyboardInput } from './input/keyboardInput'
-import { loadMidiFile } from './midi/midiLoader'
-import { FallingNotesRenderer, KEYBOARD_HEIGHT_PX } from './practice/fallingNotes'
+import { octaveShiftForRange } from './input/keyboardMapping'
+import type { Song } from './midi/types'
+import { FallingNotesRenderer } from './practice/fallingNotes'
 import { PracticeEngine, type Mode, type ScoreState } from './practice/practiceEngine'
-import { isSongUnlocked, loadProgress, recordAttempt, UNLOCK_THRESHOLD_PCT } from './progress'
+import { isSongUnlocked, loadProgress, recordAttempt, UNLOCK_THRESHOLD_PCT, unlocksNextSong } from './progress'
 import { shake } from './shake'
 import { songLibrary, type SongEntry } from './songs'
 
 const canvas = document.getElementById('falling-notes-canvas') as HTMLCanvasElement
-const fileInput = document.getElementById('midi-file-input') as HTMLInputElement
 const startAudioBtn = document.getElementById('start-audio-btn') as HTMLButtonElement
 const playPauseBtn = document.getElementById('play-pause-btn') as HTMLButtonElement
 const modeSelect = document.getElementById('mode-select') as HTMLSelectElement
@@ -32,8 +32,16 @@ const songsPanel = document.getElementById('songs-panel') as HTMLDivElement
 const songsList = document.getElementById('songs-list') as HTMLDivElement
 const countdownOverlay = document.getElementById('countdown-overlay') as HTMLDivElement
 const countdownNumber = document.getElementById('countdown-number') as HTMLSpanElement
+const startHint = document.getElementById('start-hint') as HTMLDivElement
 
-document.documentElement.style.setProperty('--keyboard-height', `${KEYBOARD_HEIGHT_PX}px`)
+// One-time hint over the empty notes area; gone as soon as the user plays or presses Play.
+startHint.textContent = window.matchMedia('(pointer: coarse)').matches
+  ? 'Tap the keys to play each falling note'
+  : 'Press the lettered keys (A S D F G H J K L) to play each falling note'
+function hideStartHint(): void {
+  startHint.classList.add('hidden')
+}
+
 
 const piano = new PianoEngine()
 const renderer = new FallingNotesRenderer(canvas)
@@ -56,7 +64,7 @@ let wasFinished = false
 // first note is matched (currentTime moves past 0), at which point it turns
 // into an enabled Reset for the rest of the song - same as once it finishes.
 function offersReset(): boolean {
-  return practice.isFinished() || (modeSelect.value === 'practice-wait' && practice.currentTime() > 0)
+  return practice.isFinished() || (modeSelect.value === 'practice-wait' && practice.hasMatchedNote())
 }
 
 // --- pre-start countdown (Play mode only) ---
@@ -160,16 +168,22 @@ const practice = new PracticeEngine(piano, renderer, ({ playing, finished, score
   if (finished && !wasFinished && currentSongId && modeSelect.value === 'play' && score.totalNotes > 0) {
     const atQualifyingSpeed = Number(speedSlider.value) >= 1
     const pct = Math.round((score.good / score.totalNotes) * 100)
+    // Songs that unlock nothing (always-open ones, or the last gated one) just report the score.
+    const gatesNext = unlocksNextSong(songLibrary.findIndex((entry) => entry.id === currentSongId), songLibrary)
     if (atQualifyingSpeed) {
       progressStore = recordAttempt(progressStore, currentSongId, pct)
-      if (pct >= UNLOCK_THRESHOLD_PCT) {
+      if (!gatesNext) {
+        statusText.textContent = `${pct}% good`
+      } else if (pct >= UNLOCK_THRESHOLD_PCT) {
         statusText.textContent = `${pct}% good - next song unlocked!`
         if (songsPanel.classList.contains('open')) renderSongsPanel()
       } else {
         statusText.textContent = `${pct}% good - ${UNLOCK_THRESHOLD_PCT}%+ needed to unlock the next song`
       }
     } else {
-      statusText.textContent = `${pct}% good - play at 1x speed or faster to unlock the next song`
+      statusText.textContent = gatesNext
+        ? `${pct}% good - play at 1x speed or faster to unlock the next song`
+        : `${pct}% good`
     }
   }
   wasFinished = finished
@@ -181,8 +195,12 @@ practice.setMode(modeSelect.value as Mode) // sync with the <select>'s default (
 function resizeCanvas(): void {
   const rect = canvas.getBoundingClientRect()
   renderer.resize(rect.width, rect.height)
+  // Size the on-screen octave buttons to the (possibly scaled) keyboard block.
+  document.documentElement.style.setProperty('--keyboard-height', `${renderer.keyboardHeight()}px`)
 }
-window.addEventListener('resize', resizeCanvas)
+// Observe the canvas's container, not just the window: the toolbar's height changes (score
+// badges appearing, rows wrapping) without any window resize.
+new ResizeObserver(resizeCanvas).observe(canvas.parentElement as HTMLElement)
 resizeCanvas()
 
 // --- keyboard-mapping/legend help popover ---
@@ -209,6 +227,7 @@ document.addEventListener('keydown', (e) => {
 function loadSongEntry(entry: SongEntry): void {
   cancelPlayCountdown()
   practice.loadSong(entry.song)
+  frameSong(entry.song)
   currentSongId = entry.id
   statusText.textContent = `Loaded "${entry.title}"`
   setSongsOpen(false)
@@ -275,49 +294,157 @@ document.addEventListener('click', (e) => {
   if (songsPanel.classList.contains('open') && !songsPanel.contains(e.target as Node)) setSongsOpen(false)
 })
 
-// --- keyboard input: sounds notes live and feeds the wait-mode/Play-mode matcher ---
+// --- note input: sounds notes live and feeds the wait-mode/Play-mode matcher ---
+// Shared by the QWERTY keyboard and by touch/mouse on the on-screen keys below.
+function noteOn(midi: number): void {
+  activeUserMidi.add(midi)
+  piano.noteOn(midi)
+  practice.notePressed(midi)
+  hideStartHint()
+}
+
+function noteOff(midi: number): void {
+  activeUserMidi.delete(midi)
+  piano.noteOff(midi)
+  practice.noteReleased(midi)
+}
+
 const keyboardInput = new KeyboardInput({
-  onNoteOn: (midi) => {
-    activeUserMidi.add(midi)
-    piano.noteOn(midi)
-    practice.notePressed(midi)
-    if (!audioReady) shake(startAudioBtn)
-  },
-  onNoteOff: (midi) => {
-    activeUserMidi.delete(midi)
-    piano.noteOff(midi)
-    practice.noteReleased(midi)
-  },
+  onNoteOn: noteOn,
+  onNoteOff: noteOff,
   onOctaveChange: (shift) => {
     octaveIndicator.textContent = `Octave shift: ${shift}`
   },
 })
 
+// --- focus hygiene ---
+// A button/select/slider clicked with the mouse or a finger keeps focus, so the next piano key
+// you press makes Chrome draw its focus ring around it (e.g. a puzzle-piece outline on the
+// octave chevron). Drop focus after pointer-driven interaction; keyboard-driven activation
+// (Tab, then Space/Enter) keeps it, so keyboard users still see where they are.
+let pointerDriven = false
+document.addEventListener('pointerdown', () => { pointerDriven = true }, true)
+document.addEventListener('keydown', () => { pointerDriven = false }, true)
+document.addEventListener('click', (e) => {
+  if (pointerDriven) (e.target as Element).closest('button')?.blur()
+})
+document.addEventListener('change', (e) => {
+  if (pointerDriven) (e.target as HTMLElement).blur()
+})
+
+// iOS Safari ignores user-scalable=no in the viewport meta; this blocks its pinch-zoom gesture.
+document.addEventListener('gesturestart', (e) => e.preventDefault())
+
+// --- touch/mouse input on the on-screen keys ---
+// One entry per active pointer, so several fingers can hold a chord and each release
+// stops the right note. Pointer capture keeps a finger that drifts off the canvas tied to
+// its key until lifted, so a note can't get stuck on. No slide-between-keys yet.
+const pointerNotes = new Map<number, number>()
+
+function releasePointer(e: PointerEvent): void {
+  const midi = pointerNotes.get(e.pointerId)
+  if (midi === undefined) return
+  pointerNotes.delete(e.pointerId)
+  noteOff(midi)
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  // A touch never produces a `click` here (touchstart is cancelled below), so the document's
+  // click-outside handlers wouldn't run: close the popovers explicitly.
+  setHelpOpen(false)
+  setSongsOpen(false)
+  if (e.button !== 0) return // touch/pen/primary mouse only - not right/middle click
+  const rect = canvas.getBoundingClientRect()
+  const midi = renderer.midiAtPoint(e.clientX - rect.left, e.clientY - rect.top)
+  if (midi === null || pointerNotes.has(e.pointerId)) return
+  e.preventDefault()
+  pointerNotes.set(e.pointerId, midi)
+  noteOn(midi)
+  try {
+    canvas.setPointerCapture(e.pointerId)
+  } catch {
+    // Capture only keeps a drifting finger tied to its key; it throws if the pointer is no
+    // longer active. The note is already playing and pointerup/cancel on the canvas still ends it.
+  }
+})
+canvas.addEventListener('pointerup', releasePointer)
+canvas.addEventListener('pointercancel', releasePointer)
+
+// Holding a key for ~0.5s is a long press: Android Chrome gives a small haptic tick mid-note
+// and may cancel the pointer, which would release the held note early. Chrome only creates
+// long-press (and tap/scroll) gestures for a touch whose `touchstart` isn't cancelled, so
+// cancel it on the keys (non-passive listener needed). Pointer events are unaffected - they
+// fire before touch events - so key input still works. `contextmenu` is blocked as well (the
+// menu/haptic path on keys and the octave buttons) for browsers that route it that way.
+canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false })
+canvas.parentElement?.addEventListener('contextmenu', (e) => e.preventDefault())
+
+// Frame each newly loaded song: shift the QWERTY/on-screen window so its notes are reachable and
+// visible, instead of leaving them at octave 0 (the default Runaway intro, MIDI 73-88, sits an
+// octave above the A-' keys, so on desktop nothing would match until the user found the arrows;
+// on a phone only ~22 semitones fit on screen at all).
+function frameSong(song: Song): void {
+  if (song.notes.length === 0) return
+  const midis = song.notes.map((n) => n.midi)
+  keyboardInput.setOctaveShift(octaveShiftForRange(Math.min(...midis), Math.max(...midis)))
+}
+frameSong(songLibrary[0].song)
+
 octaveDownBtn.addEventListener('click', () => keyboardInput.shiftOctaveDown())
 octaveUpBtn.addEventListener('click', () => keyboardInput.shiftOctaveUp())
 
 // --- audio unlock (browsers require a user gesture before playing sound) ---
-startAudioBtn.addEventListener('click', async () => {
+// Starts automatically on the first key press, tap or click anywhere (the Start Audio button
+// stays as a manual fallback/retry). After a failed load only the button retries, so a dead
+// network doesn't re-fetch the samples on every key press.
+let audioStartPromise: Promise<void> | null = null
+let audioFailed = false
+
+async function loadAudio(): Promise<void> {
   startAudioBtn.disabled = true
   startAudioBtn.textContent = 'Loading piano…'
   try {
     await piano.init()
-    startAudioBtn.textContent = 'Audio ready'
     audioReady = true
+    audioFailed = false
+    startAudioBtn.textContent = 'Audio ready'
+    for (const midi of activeUserMidi) piano.noteOn(midi) // keys already held while it loaded
     updatePlayButton(practice.isPlaying())
   } catch (err) {
+    audioFailed = true
     startAudioBtn.disabled = false
     startAudioBtn.textContent = 'Start Audio'
     statusText.textContent = 'Could not load piano sounds - check your connection.'
     console.error(err)
   }
-})
+}
+
+function startAudio(manual = false): Promise<void> {
+  piano.unlock().catch(() => {}) // must run inside the activation event; failures surface via init()
+  if (audioReady || (audioFailed && !manual)) return Promise.resolve()
+  audioStartPromise ??= loadAudio().finally(() => {
+    audioStartPromise = null
+  })
+  return audioStartPromise
+}
+
+startAudioBtn.addEventListener('click', () => void startAudio(true))
+// Activation events differ by input type (mouse: pointerdown, touch: pointerup/touchend,
+// keyboard: keydown); listening for all of them unlocks on whichever the browser accepts.
+for (const type of ['keydown', 'pointerdown', 'pointerup', 'touchend'] as const) {
+  document.addEventListener(type, () => void startAudio(), true)
+}
 
 // --- transport controls ---
-playPauseBtn.addEventListener('click', () => {
-  if (!audioReady || countdownActive) {
-    if (!audioReady) shake(startAudioBtn)
-    return
+playPauseBtn.addEventListener('click', async () => {
+  if (countdownActive) return
+  hideStartHint()
+  if (!audioReady) {
+    await startAudio(true) // Play is itself a user gesture: start audio, then carry on
+    if (!audioReady) {
+      shake(startAudioBtn)
+      return
+    }
   }
   if (offersReset()) {
     practice.reset()
@@ -344,23 +471,6 @@ speedSlider.addEventListener('input', () => {
   const speed = Number(speedSlider.value)
   practice.setSpeed(speed)
   speedLabel.textContent = `${Math.round(speed * 100)}%`
-})
-
-// --- MIDI file loading ---
-fileInput.addEventListener('change', async () => {
-  const file = fileInput.files?.[0]
-  if (!file) return
-  statusText.textContent = `Loading ${file.name}…`
-  try {
-    const song = await loadMidiFile(file)
-    cancelPlayCountdown()
-    practice.loadSong(song)
-    currentSongId = null // not a library song - doesn't participate in progress/unlocking
-    statusText.textContent = `Loaded "${song.name}" (${song.notes.length} notes)`
-  } catch (err) {
-    statusText.textContent = `Could not parse ${file.name} as a MIDI file.`
-    console.error(err)
-  }
 })
 
 // --- render/practice loop ---

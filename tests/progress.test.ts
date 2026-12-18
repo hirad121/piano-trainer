@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isSongUnlocked, loadProgress, recordAttempt, UNLOCK_THRESHOLD_PCT } from '../src/progress'
+import { isSongUnlocked, loadProgress, recordAttempt, UNLOCK_THRESHOLD_PCT, unlocksNextSong } from '../src/progress'
 import type { SongEntry } from '../src/songs'
 
 /** Minimal in-memory Storage fake - avoids depending on a real browser/jsdom localStorage. */
@@ -135,5 +135,42 @@ describe('isSongUnlocked', () => {
 
   it('returns false for an index with no preceding entry in a shorter list', () => {
     expect(isSongUnlocked(5, entries, { c: { bestPct: 100 } })).toBe(false)
+  })
+
+  describe('with alwaysUnlocked entries', () => {
+    const open = (id: string): SongEntry => ({ ...makeEntry(id), alwaysUnlocked: true })
+
+    it('an alwaysUnlocked entry is open even when the previous song is uncleared', () => {
+      expect(isSongUnlocked(1, [makeEntry('a'), open('x')], {})).toBe(true)
+    })
+
+    it('a gated entry skips over alwaysUnlocked ones to the nearest gated predecessor', () => {
+      const list = [makeEntry('a'), open('x'), makeEntry('b')]
+      expect(isSongUnlocked(2, list, {})).toBe(false)
+      expect(isSongUnlocked(2, list, { a: { bestPct: 100 } })).toBe(true)
+      expect(isSongUnlocked(2, list, { x: { bestPct: 100 } })).toBe(false) // clearing x doesn't count
+    })
+
+    it('a gated entry after only alwaysUnlocked ones is open (nothing to clear first)', () => {
+      expect(isSongUnlocked(1, [open('x'), makeEntry('b')], {})).toBe(true)
+    })
+  })
+})
+
+describe('unlocksNextSong', () => {
+  const open = (id: string): SongEntry => ({ ...makeEntry(id), alwaysUnlocked: true })
+
+  it('is true when a gated entry follows', () => {
+    expect(unlocksNextSong(0, [makeEntry('a'), makeEntry('b')])).toBe(true)
+    expect(unlocksNextSong(0, [makeEntry('a'), open('x'), makeEntry('b')])).toBe(true)
+  })
+
+  it('is false for the last gated entry, even with alwaysUnlocked ones after it', () => {
+    expect(unlocksNextSong(1, [makeEntry('a'), makeEntry('b'), open('x')])).toBe(false)
+  })
+
+  it('is false for an alwaysUnlocked entry and for an unknown index', () => {
+    expect(unlocksNextSong(1, [makeEntry('a'), open('x'), makeEntry('b')])).toBe(false)
+    expect(unlocksNextSong(9, [makeEntry('a')])).toBe(false)
   })
 })

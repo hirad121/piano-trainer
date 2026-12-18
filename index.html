@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no" />
     <title>Piano Trainer</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -16,13 +16,13 @@
           <h1>Piano Trainer</h1>
 
           <button id="start-audio-btn" class="primary">Start Audio</button>
-          <button id="play-pause-btn" disabled>Play</button>
+          <button id="play-pause-btn" class="play-btn" disabled>Play</button>
 
           <label class="mode-select">
-            Mode
+            <span class="mode-select-label">Mode</span>
             <select id="mode-select">
-              <option value="listen">Listen (auto-play)</option>
-              <option value="practice-wait" selected>Practice - wait for correct note</option>
+              <option value="listen">Listen</option>
+              <option value="practice-wait" selected>Practice (wait)</option>
               <option value="play">Play only</option>
             </select>
           </label>
@@ -53,10 +53,6 @@
         </div>
 
         <div class="toolbar-row toolbar-row-secondary">
-          <label class="file-btn">
-            Load MIDI
-            <input id="midi-file-input" type="file" accept=".mid,.midi" />
-          </label>
 
           <label class="speed-control">
             Speed
@@ -78,6 +74,8 @@
         </div>
 
         <div id="help-panel" class="help-panel" role="tooltip" aria-hidden="true">
+          <strong>Touch / mouse:</strong> tap or click the on-screen keys (several fingers for chords);
+          use the &lsaquo; / &rsaquo; buttons to change octave.
           <strong>Keyboard mapping</strong> (GarageBand-style - home row = white keys, no mouse needed):
           <code>A S D F G H J K L ; '</code> = white keys, <code>W E T Y U O P</code> = black keys,
           <code>Z</code> / <code>X</code> (or the <code>&larr;</code> / <code>&rarr;</code> arrow keys) = shift the whole mapping down / up an octave.
@@ -98,6 +96,7 @@
 
       <div class="keyboard-viewport">
         <canvas id="falling-notes-canvas"></canvas>
+        <div id="start-hint" class="start-hint" aria-live="polite"></div>
         <button id="octave-down-btn" class="octave-nav octave-nav-left" aria-label="Shift keyboard down an octave">‹</button>
         <button id="octave-up-btn" class="octave-nav octave-nav-right" aria-label="Shift keyboard up an octave">›</button>
       </div>
