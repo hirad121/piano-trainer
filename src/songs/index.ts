@@ -27,7 +27,7 @@ export interface SongEntry {
 
 /**
  * Unlock order: index 0 is always unlocked; index N>0 unlocks once index N-1 has been
- * cleared at >=90% good and >=1x speed (see `progress.ts`'s `isSongUnlocked`). Entries with
+ * cleared at >=80% good and >=1x speed (see `progress.ts`'s `isSongUnlocked`). Entries with
  * `alwaysUnlocked` sit outside that chain.
  */
 export const songLibrary: SongEntry[] = [

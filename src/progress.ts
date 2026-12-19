@@ -3,7 +3,7 @@ import type { SongEntry } from './songs'
 const STORAGE_KEY = 'piano-trainer:progress:v1'
 
 /** A song unlocks once the previous one is cleared at this "good" percentage or higher. */
-export const UNLOCK_THRESHOLD_PCT = 90
+export const UNLOCK_THRESHOLD_PCT = 80
 
 export interface ProgressStore {
   [songId: string]: { bestPct: number }
@@ -52,7 +52,7 @@ export function recordAttempt(
 
 /**
  * Index 0 is always unlocked, as is any `alwaysUnlocked` entry. Otherwise entry N unlocks once
- * the nearest earlier gated entry was cleared at >=90% (always-unlocked ones don't count).
+ * the nearest earlier gated entry was cleared at >=80% (always-unlocked ones don't count).
  */
 export function isSongUnlocked(index: number, entries: readonly SongEntry[], store: ProgressStore): boolean {
   if (index <= 0 || entries[index]?.alwaysUnlocked) return true

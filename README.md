@@ -113,7 +113,7 @@ anything.
 Every note is graded as **good** (right key, right timing), **short**/**long**
 (right key, held too briefly or too long), **miss** (Play mode only - never pressed
 in time), or **wrong** (pressed a key that wasn't due). Clear a song in Play mode
-with at least 90% good notes, at normal speed or faster, to unlock the next song in
+with at least 80% good notes, at normal speed or faster, to unlock the next song in
 the library.
 
 ### Songs
