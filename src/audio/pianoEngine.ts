@@ -1,6 +1,7 @@
 import * as Tone from 'tone'
 
-// Publicly hosted Salamander Grand Piano samples used in Tone.js's own docs/examples.
+// Salamander Grand Piano samples (Alexander Holm, CC BY 3.0), served from this site's own
+// `public/audio/salamander/` so playback doesn't depend on a third-party host being reachable.
 // Tone.Sampler pitch-shifts nearby semitones from these anchor samples, so a
 // modest set here still covers the full keyboard range convincingly.
 const SAMPLE_URLS: Record<string, string> = {
@@ -11,7 +12,7 @@ const SAMPLE_URLS: Record<string, string> = {
   A5: 'A5.mp3', C6: 'C6.mp3', 'D#6': 'Ds6.mp3', 'F#6': 'Fs6.mp3',
   A6: 'A6.mp3', C7: 'C7.mp3',
 }
-const SAMPLE_BASE_URL = 'https://tonejs.github.io/audio/salamander/'
+const SAMPLE_BASE_URL = '/audio/salamander/' // the site is served from the domain root (see wrangler.jsonc)
 
 export class PianoEngine {
   private sampler: Tone.Sampler

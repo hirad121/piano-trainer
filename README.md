@@ -137,8 +137,7 @@ pieces, the Symphony No. 5 opening and "Für Elise".
 ## Privacy
 
 Fully client-side - there is no server and nothing is ever sent over the network
-except the static app files and the (public, unauthenticated) piano sample
-download. Song-unlock progress is saved only in your own browser's `localStorage`
+except the static app files, which include the piano samples. Song-unlock progress is saved only in your own browser's `localStorage`
 and never leaves your machine.
 
 ## For agents / automated contributors
@@ -211,3 +210,9 @@ MIT - see [LICENSE](LICENSE).
 ## Author
 
 [@hirad121](https://github.com/hirad121)
+
+## Credits
+
+Piano sounds: Salamander Grand Piano by Alexander Holm, licensed
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), bundled in
+`public/audio/salamander/` (the same samples used in Tone.js's examples).
